@@ -73,6 +73,48 @@ void fn(void (*foo)() __arm_streaming)
 
 Examples from my tests: `__arm_streaming` → `1`, `__arm_streaming_compatible` → `2`, ZA-agnostic → `256`, streaming + ZA-agnostic → `257`. With no attributes, the name is unchanged, so existing code is not affected.
 
-### 7. One-line summary
+### 7. Where mangling happens: the front end, and it ends up in the IR
+
+Mangling is decided by the **front end** (Clang), while it turns the AST into LLVM IR. The mangled name is already in the IR. The backend and linker just copy it through:
+
+```llvm
+define dso_local void @"?fn_streaming@@YAXP6A__clang_sme_attr1XXZ@Z"(...)
+```
+
+**Which scheme is used depends on the target, not on my computer.** Clang reads the **target triple** (for example `x86_64-linux-gnu` or `aarch64-windows-msvc`), which picks the ABI, which picks the mangler:
+
+```
+same source file
+   ├─ target *-linux / *-apple-*   →  ItaniumMangle.cpp   →  _Z5printi
+   └─ target *-windows-msvc         →  MicrosoftMangle.cpp →  ?print@@YAXH@Z
+```
+
+By default, the target is the machine you are on. But you can choose any target. My test ran on a Mac and compiled for Windows on ARM with `-triple aarch64-windows-msvc`. That is **cross-compiling**. Same source + same target = same names, on any machine.
+
+### 8. "So IR is specific to the architecture?" Yes and no
+
+- **The LLVM IR *language* is generic.** Every target uses the same instructions (`add`, `load`, `call`, `br`) and the same file format.
+- **A particular IR file made from C/C++ is not portable.** The front end has already made target choices, and the file says so at the top:
+
+```llvm
+target datalayout = "e-m:w-p:64:64-i64:64-..."   ; type sizes, alignment, mangling style
+target triple = "aarch64-pc-windows-msvc"
+```
+
+**Why it can't be portable:** C/C++ itself depends on the target before any IR exists.
+
+- `#ifdef _WIN32` is resolved by the preprocessor, so different code reaches the compiler on each platform.
+- `sizeof(long)` is 8 on Linux and 4 on Windows, and code can use that value in its logic.
+- Struct layout, calling conventions and mangling are fixed by the platform ABI.
+
+The front end has to choose all of these to produce correct code. Mangled names are just one more of those choices.
+
+**So what is IR for?** Sharing work. A front end for any language (C, Rust, Swift) produces IR. One shared optimiser improves it. Then a backend for each CPU produces machine code. LLVM does not need N languages × M CPUs compilers, only N front ends + M backends.
+
+The backend then handles what is left that depends on the CPU: choosing instructions, allocating registers and scheduling.
+
+There are a few exceptions that aim for real portability, like **WebAssembly** and **SPIR-V**. They do it by defining one fixed, made-up "machine" that every platform agrees on.
+
+### 9. One-line summary
 
 > Mangling turns a C++ function's full identity into a unique string so the linker can tell functions apart. Windows mangling forgot the ARM SME calling-mode attributes, so I added them to the name.
