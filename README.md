@@ -99,3 +99,4 @@ I use open source projects as a way to learn from real-world codebases, understa
 
 - [RocketMQ Rust Contribution](/rocketmq.md)
 - [Sherpa ONNX bindings Contribution](/sherpaonnx.md)
+- [LLVM Project Contribution](/llvm.md)
