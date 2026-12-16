@@ -52,7 +52,7 @@ C++ compilers encode a function's full type into its symbol name ("name mangling
 - I updated `MicrosoftMangle.cpp` to add a `__clang_sme_attr<N>` marker to the mangled function type whenever SME attributes are present.
 - Added tests for streaming, streaming-compatible, ZA-agnostic, shared-ZA and no-attribute functions, so the exact mangled names are checked.
 
-Fixes issue [#178804](https://github.com/llvm/llvm-project/issues/178804).
+Fixes issue [#178804](https://github.com/llvm/llvm-project/issues/178804). ([Name mangling explained from the basics](/name-mangling-basics.md))
 
 </details>
 
