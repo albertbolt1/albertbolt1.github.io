@@ -13,7 +13,7 @@ LLVM is the compiler infrastructure behind Clang, Swift, Rust and many GPU/shade
 <details>
 <summary><b>ClangIR: AArch64 NEON shift-left builtins</b> (<a href="https://github.com/llvm/llvm-project/pull/186406">#186406</a>, <a href="https://github.com/llvm/llvm-project/pull/187516">#187516</a>, <a href="https://github.com/llvm/llvm-project/pull/191655">#191655</a>)</summary>
 
-ClangIR is a new intermediate layer that sits between the C/C++ source and LLVM IR. Many ARM NEON (SIMD) builtins were not yet supported and failed with a "not implemented" error. I filled in the shift-left family.
+ClangIR is a new intermediate layer that sits between the C/C++ source and LLVM IR. Many ARM NEON (SIMD) builtins were not yet supported and failed with a "not implemented" error. I filled in the shift-left family. ([ClangIR explained from the basics](/clangir-basics.md))
 
 - **Scalar shifts (`vshld_n_s64`, `vshld_s64`, ...)**: for constant shifts I extracted the constant and emitted a plain shift left. For variable shifts I reused an existing helper for SISD (Single Instruction, Single Data) operations, so they lower to `llvm.aarch64.neon.sshl` / `ushl`.
 - **Vector shifts by a constant (`vshlq_n_*`, `vshl_n_*`)**: a vector shift needs both sides to be vectors of the same shape. So the constant shift amount is copied into every lane of a vector (this is called a **splat**). For example, a `64x2` vector gets a `64x2` vector of shift amounts.
